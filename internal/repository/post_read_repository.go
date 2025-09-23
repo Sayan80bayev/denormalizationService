@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Константы для ключей в Redis
+// Constants for Redis keys
 const (
 	UserKeyPrefix = "user:"
 	PostKeyPrefix = "post:"
@@ -107,7 +107,7 @@ func (r *RedisRepo) DeletePost(ctx context.Context, postID string) error {
 	return r.cache.Delete(ctx, key)
 }
 
-// --- Pub/Sub для событий ---
+// --- Pub/Sub for events ---
 
 //func (r *RedisRepo) PublishUserUpdated(ctx context.Context, user *model.UserWithPosts) error {
 //	data, err := json.Marshal(user)
@@ -121,7 +121,7 @@ func (r *RedisRepo) DeletePost(ctx context.Context, postID string) error {
 //	return r.cache.Subscribe(ctx, UserUpdatesCh)
 //}
 
-// --- Helpers для ключей ---
+// --- Helpers for keys ---
 
 func UserKey(userID string) string {
 	return fmt.Sprintf("%s%s", UserKeyPrefix, userID)

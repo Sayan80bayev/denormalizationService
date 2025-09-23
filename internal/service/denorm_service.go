@@ -29,9 +29,9 @@ func NewDenormService(r *repository.RedisRepo, cfg *config.Config) *DenormServic
 	}
 }
 
-// Получить пользователя с постами (из Redis или из сервисов)
+// Get a user with posts (from Redis or from services)
 func (s *DenormService) GetUserWithPosts(ctx context.Context, userID string) (*model.UserWithPosts, error) {
-	// 1. Проверяем в кэше
+	// 1. Check in cache
 	resp, err := s.repo.GetUserWithPosts(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("redis get user: %w", err)
@@ -40,13 +40,13 @@ func (s *DenormService) GetUserWithPosts(ctx context.Context, userID string) (*m
 		return resp, nil
 	}
 
-	// 2. Тянем из user-service
+	// 2. Fetch from user-service
 	user, err := s.fetchUser(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("fetch user: %w", err)
 	}
 
-	// 3. Тянем посты из post-service
+	// 3. Fetch posts from post-service
 	posts, err := s.fetchPosts(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("fetch posts: %w", err)
@@ -55,7 +55,6 @@ func (s *DenormService) GetUserWithPosts(ctx context.Context, userID string) (*m
 	resp.User = *user
 	resp.Posts = posts
 
-	// 4. Сохраняем в Redis
 	if err := s.repo.SaveUser(ctx, user, cacheTTL); err != nil {
 		return nil, fmt.Errorf("save user to redis: %w", err)
 	}
@@ -63,7 +62,7 @@ func (s *DenormService) GetUserWithPosts(ctx context.Context, userID string) (*m
 	return resp, nil
 }
 
-// --- вспомогательные методы ---
+// --- Helpers ---
 
 func (s *DenormService) fetchUser(ctx context.Context, userID string) (*model.User, error) {
 	url := fmt.Sprintf("%s/users/%s", s.config.UserServiceURL, userID)
@@ -91,9 +90,8 @@ func (s *DenormService) fetchUser(ctx context.Context, userID string) (*model.Us
 	return &user, nil
 }
 
-// Получить все посты с пользователями (с пагинацией)
 func (s *DenormService) GetAllPostsWithUsers(ctx context.Context, page, limit int) ([]model.PostWithUser, error) {
-	// 1. Тянем посты из post-service с пагинацией
+	// 1. Fetch posts from post-service with pagination
 	posts, err := s.fetchPostsPaginated(ctx, page, limit)
 	if err != nil {
 		return nil, fmt.Errorf("fetch paginated posts: %w", err)
@@ -101,7 +99,7 @@ func (s *DenormService) GetAllPostsWithUsers(ctx context.Context, page, limit in
 
 	var postsWithUsers []model.PostWithUser
 	for _, post := range posts {
-		// 2. Для каждого поста тянем пользователя из user-service
+		// 2. For each post, fetch the user from user-service
 		user, err := s.fetchUser(ctx, post.UserID.String())
 		if err != nil {
 			// Log the error but continue processing other posts
@@ -115,7 +113,6 @@ func (s *DenormService) GetAllPostsWithUsers(ctx context.Context, page, limit in
 		})
 	}
 
-	// 3. Сохраняем в Redis (опционально, если нужно кэшировать все посты с пользователями)
 	// For simplicity, not caching paginated results directly here, but individual users/posts are cached.
 
 	return postsWithUsers, nil

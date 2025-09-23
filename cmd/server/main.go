@@ -15,9 +15,9 @@ func main() {
 		log.Warnf("Error initializing config: %v", err)
 	}
 
+	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(logging.Middleware)
-	gin.SetMode(gin.ReleaseMode)
 	gin.DefaultWriter = log.Out
 	routes.SetupRouter(r, c)
 

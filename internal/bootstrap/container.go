@@ -26,7 +26,7 @@ func Init() (*Container, error) {
 		return nil, err
 	}
 
-	// Инициализация Redis
+	// Initialization Redis
 	cacheService, err := initRedis(cfg)
 	if err != nil {
 		return nil, err
@@ -85,7 +85,7 @@ func initKafkaConsumer(cfg *config.Config) (*messaging.KafkaConsumer, error) {
 	return consumer, nil
 }
 
-// buildJWKSURL собирает полный путь до JWKS эндпоинта Keycloak
+// buildJWKSURL builds full path to JWKS endpoint of Keycloak
 //func buildJWKSURL(cfg *config.Config) string {
 //	return fmt.Sprintf("%s/realms/%s/protocol/openid-connect/certs", cfg.KeycloakURL, cfg.KeycloakRealm)
 //}

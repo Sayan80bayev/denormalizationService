@@ -29,7 +29,7 @@ type User struct {
 	NeedsCompletion bool     `bson:"needs_completion" json:"needs_completion"`
 }
 
-// UserWithPosts — денормализованная сущность для Redis
+// UserWithPosts — denormolized entity for Redis
 type UserWithPosts struct {
 	User  `json:"user"`
 	Posts []Post `json:"posts"`
