@@ -2,11 +2,14 @@ package bootstrap
 
 import (
 	"denormalizationService/internal/config"
+	userpb "denormalizationService/proto"
 	"fmt"
 	"github.com/Sayan80bayev/go-project/pkg/caching"
 	"github.com/Sayan80bayev/go-project/pkg/logging"
 	"github.com/Sayan80bayev/go-project/pkg/messaging"
 	storage "github.com/Sayan80bayev/go-project/pkg/objectStorage"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type Container struct {
@@ -15,6 +18,7 @@ type Container struct {
 	Producer    messaging.Producer
 	Consumer    messaging.Consumer
 	Config      *config.Config
+	UserClient  userpb.UserServiceClient
 }
 
 func Init() (*Container, error) {
@@ -32,6 +36,13 @@ func Init() (*Container, error) {
 		return nil, err
 	}
 
+	userConn, err := grpc.Dial(cfg.UserServiceGRPC, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, err
+	}
+
+	userClient := userpb.NewUserServiceClient(userConn)
+
 	//Kafka producer
 	//producer, err := messaging.NewKafkaProducer(cfg.KafkaBrokers[0], "posts-events")
 	//if err != nil {
@@ -46,7 +57,8 @@ func Init() (*Container, error) {
 	logger.Info("✅ Dependencies initialized successfully")
 
 	return &Container{
-		Redis: cacheService,
+		Redis:      cacheService,
+		UserClient: userClient,
 		//Producer: producer,
 		Consumer: consumer,
 		Config:   cfg,

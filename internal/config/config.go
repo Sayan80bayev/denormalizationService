@@ -17,8 +17,9 @@ type Config struct {
 	KafkaConsumerGroup  string   `mapstructure:"KAFKA_CONSUMER_GROUP"`
 	KafkaConsumerTopics []string `mapstructure:"KAFKA_CONSUMER_TOPICS"`
 
-	UserServiceURL string `mapstructure:"USER_SERVICE_URL"`
-	PostServiceURL string `mapstructure:"POST_SERVICE_URL"`
+	UserServiceURL  string `mapstructure:"USER_SERVICE_URL"`
+	UserServiceGRPC string `mapstructure:"USER_SERVICE_GRPC"`
+	PostServiceURL  string `mapstructure:"POST_SERVICE_URL"`
 }
 
 func LoadConfig() (*Config, error) {

@@ -11,7 +11,7 @@ import (
 func SetupRouter(r *gin.Engine, c *bootstrap.Container) {
 
 	repo := repository.NewRedisRepository(c.Redis)
-	s := service.NewDenormService(repo, c.Config)
+	s := service.NewDenormService(repo, c.UserClient, c.Config)
 	h := delivery.NewDenormHandler(s)
 
 	api := r.Group("/api/v1/read")

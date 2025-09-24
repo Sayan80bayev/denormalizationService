@@ -5,8 +5,10 @@ import (
 	"denormalizationService/internal/config"
 	"denormalizationService/internal/model"
 	"denormalizationService/internal/repository"
+	userpb "denormalizationService/proto"
 	"encoding/json"
 	"fmt"
+	"github.com/google/uuid"
 	"net/http"
 	"time"
 )
@@ -16,16 +18,18 @@ const (
 )
 
 type DenormService struct {
-	repo   *repository.RedisRepo
-	config *config.Config
-	client *http.Client
+	repo       *repository.RedisRepo
+	config     *config.Config
+	client     *http.Client
+	userClient userpb.UserServiceClient
 }
 
-func NewDenormService(r *repository.RedisRepo, cfg *config.Config) *DenormService {
+func NewDenormService(r *repository.RedisRepo, userClient userpb.UserServiceClient, cfg *config.Config) *DenormService {
 	return &DenormService{
-		repo:   r,
-		config: cfg,
-		client: &http.Client{Timeout: 10 * time.Second},
+		repo:       r,
+		config:     cfg,
+		client:     &http.Client{Timeout: 10 * time.Second},
+		userClient: userClient,
 	}
 }
 
@@ -64,30 +68,43 @@ func (s *DenormService) GetUserWithPosts(ctx context.Context, userID string) (*m
 
 // --- Helpers ---
 
+// fetchUser now uses gRPC instead of HTTP
 func (s *DenormService) fetchUser(ctx context.Context, userID string) (*model.User, error) {
-	url := fmt.Sprintf("%s/users/%s", s.config.UserServiceURL, userID)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	resp, err := s.userClient.GetUser(ctx, &userpb.GetUserRequest{UserId: userID})
 	if err != nil {
-		return nil, fmt.Errorf("new request: %w", err)
+		return nil, fmt.Errorf("grpc GetUser failed: %w", err)
 	}
 
-	resp, err := s.client.Do(req)
+	dob := resp.GetDateOfBirth().AsTime()
+	userUUID, err := uuid.Parse(resp.GetId())
 	if err != nil {
-		return nil, fmt.Errorf("do request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("bad status: %d", resp.StatusCode)
+		return nil, fmt.Errorf("userUUID parse failed: %w", err)
 	}
 
-	var user model.User
-	if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
-		return nil, fmt.Errorf("decode user: %w", err)
+	// map from proto.User to your denormService model.User
+	user := &model.User{
+		ID:              userUUID,
+		CreatedAt:       resp.GetCreatedAt().AsTime(),
+		UpdatedAt:       resp.GetUpdatedAt().AsTime(),
+		Email:           resp.GetEmail(),
+		Firstname:       resp.GetFirstname(),
+		Lastname:        resp.GetLastname(),
+		About:           resp.GetAbout(),
+		DateOfBirth:     &dob,
+		AvatarURL:       resp.GetAvatarUrl(),
+		Gender:          resp.GetGender(),
+		Location:        resp.GetLocation(),
+		Socials:         resp.GetSocials(),
+		NeedsCompletion: resp.GetNeedsCompletion(),
 	}
 
-	return &user, nil
+	// DeletedAt is optional
+	if resp.DeletedAt != nil {
+		t := resp.DeletedAt.AsTime()
+		user.DeletedAt = &t
+	}
+
+	return user, nil
 }
 
 func (s *DenormService) GetAllPostsWithUsers(ctx context.Context, page, limit int) ([]model.PostWithUser, error) {
